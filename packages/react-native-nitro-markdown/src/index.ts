@@ -91,6 +91,12 @@ export { List, ListItem, TaskListItem } from "./renderers/list";
 export { TableRenderer } from "./renderers/table/index";
 export { Image } from "./renderers/image";
 export { MathInline, MathBlock } from "./renderers/math";
+export type {
+  LatexMetrics,
+  LatexMetricsReader,
+  LatexViewComponent,
+  LatexViewProps,
+} from "./renderers/math";
 
 export { createMarkdownSession } from "./MarkdownSession";
 export type { MarkdownSession } from "./MarkdownSession";

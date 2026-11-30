@@ -12,7 +12,7 @@ module.exports = [
   {
     name: "math (CJS)",
     path: "lib/commonjs/math.js",
-    limit: "3.2 kB",
+    limit: "3.4 kB",
     ignore: ["ratex-react-native"],
   },
   {
@@ -28,7 +28,7 @@ module.exports = [
   {
     name: "math (ESM)",
     path: "lib/module/math.js",
-    limit: "2.6 kB",
+    limit: "2.7 kB",
     ignore: ["ratex-react-native"],
   },
 ];

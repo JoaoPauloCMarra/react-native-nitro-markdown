@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeSourceSha256": "f92fa3a8812164db07194120826d690de01db5560e1cc0e75dbb57a8a99a3c35",
+  "runtimeSourceSha256": "4bb7455ea78123c1ab4e5fd870ac9e9820c8874c307af75c04ce1fa6cc6e4353",
   "runtimeSourceFiles": [
     "apps/example/app.config.js",
     "apps/example/app/(tabs)/_layout.tsx",
@@ -114,8 +114,10 @@
     "packages/react-native-nitro-markdown/src/renderers/horizontal-rule.tsx",
     "packages/react-native-nitro-markdown/src/renderers/html.tsx",
     "packages/react-native-nitro-markdown/src/renderers/image.tsx",
+    "packages/react-native-nitro-markdown/src/renderers/inline-math-context.ts",
     "packages/react-native-nitro-markdown/src/renderers/link.tsx",
     "packages/react-native-nitro-markdown/src/renderers/list.tsx",
+    "packages/react-native-nitro-markdown/src/renderers/markdown-text.tsx",
     "packages/react-native-nitro-markdown/src/renderers/math.tsx",
     "packages/react-native-nitro-markdown/src/renderers/paragraph.tsx",
     "packages/react-native-nitro-markdown/src/renderers/style-cache.ts",
@@ -132,13 +134,14 @@
     "packages/react-native-nitro-markdown/src/utils/freeze-ast.ts",
     "packages/react-native-nitro-markdown/src/utils/incremental-ast.ts",
     "packages/react-native-nitro-markdown/src/utils/link-security.ts",
+    "packages/react-native-nitro-markdown/src/utils/math-content.ts",
     "packages/react-native-nitro-markdown/src/utils/parse-input.ts",
     "packages/react-native-nitro-markdown/src/utils/parse-pipeline.ts",
     "packages/react-native-nitro-markdown/src/utils/stream-timeline.ts",
     "packages/react-native-nitro-markdown/src/utils/stream-view.ts",
     "packages/react-native-nitro-markdown/src/utils/text-content.ts"
   ],
-  "replayInputsSha256": "fa4c1dc7e6659f996577f28ae094ee6b54c230e9e5412f9520b123ce5c866039",
+  "replayInputsSha256": "7828c8672e14973965d23800191b4912ccd60b12a82bf7c3d65f7ad59dee2ebc",
   "replayInputs": [
     "e2e/markdown-replay-coverage.json",
     "e2e/qa-api.ad",
@@ -146,6 +149,7 @@
     "e2e/qa-contracts.ad",
     "e2e/qa-deeplink.ad",
     "e2e/qa-full-features.ad",
+    "e2e/qa-math-inline.ad",
     "e2e/qa-render-contracts.ad",
     "e2e/qa-render-stress.ad",
     "e2e/qa-smoke.ad",
@@ -160,6 +164,7 @@
     "api",
     "render-contracts",
     "contracts-http",
+    "math-inline",
     "text-scale"
   ]
 }

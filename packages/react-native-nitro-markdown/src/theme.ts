@@ -188,6 +188,7 @@ type TextNodeType =
   | "link"
   | "code_inline"
   | "heading"
+  | "paragraph"
   | "html_inline";
 type ViewNodeType =
   | "document"
@@ -203,7 +204,6 @@ type ViewNodeType =
   | "table_body"
   | "table_row"
   | "table_cell"
-  | "paragraph"
   | "math_inline"
   | "math_block"
   | "html_block"

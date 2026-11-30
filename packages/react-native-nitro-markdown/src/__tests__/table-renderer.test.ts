@@ -204,7 +204,7 @@ describe("table renderer", () => {
 });
 
 describe("table cells with non-text inline children", () => {
-  it("keeps the header text style around inline math", () => {
+  it("keeps inline math in the header text, with the header text style", () => {
     const ast: MarkdownNode = {
       type: "document",
       children: [
@@ -245,13 +245,25 @@ describe("table cells with non-text inline children", () => {
     };
     const renderer = renderMarkdown(ast, { options: { math: true } });
 
-    for (const text of ["Total ", " end"]) {
-      const nodes = textNodesWith(renderer, text);
-      expect(nodes.length).toBeGreaterThan(0);
-      const style = flatten(nodes[0]!.props.style);
-      expect(style["fontWeight"]).toBe("600");
-      expect(style["fontSize"]).toBe(12);
-    }
+    const hostTextFor = (content: string) => {
+      let node: ReactTestInstance | null = renderer.root.find((candidate) =>
+        candidate.children.includes(content),
+      );
+      while (node && node.type !== hostType("Text")) node = node.parent;
+      return node;
+    };
+    const cellText = hostTextFor("Total ");
+    expect(cellText).not.toBeNull();
+    expect(hostTextFor(" end")).toBe(cellText);
+    const style = flatten(cellText!.props.style);
+    expect(style["fontWeight"]).toBe("600");
+    expect(style["fontSize"]).toBe(12);
+    // Without the math subpath, the formula shows as monospace text in the line.
+    expect(
+      cellText!.findAll(
+        (node) => node.type === hostType("Text") && node.props.children === "x^2",
+      ),
+    ).toHaveLength(1);
   });
 });
 

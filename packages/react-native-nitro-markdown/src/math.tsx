@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import type { ViewStyle } from "react-native";
-import { RaTeXView } from "ratex-react-native";
+import { RaTeXView, getTexMetrics } from "ratex-react-native";
 import {
   useMarkdownContext,
   type CustomRenderers,
@@ -10,12 +10,19 @@ import {
   MathBlock,
   MathInline,
   normalizeInlineMathContent,
+  type LatexMetricsReader,
   type LatexViewComponent,
 } from "./renderers/math";
 
-export type { LatexViewComponent, LatexViewProps } from "./renderers/math";
+export type {
+  LatexMetrics,
+  LatexMetricsReader,
+  LatexViewComponent,
+  LatexViewProps,
+} from "./renderers/math";
 
 const RaTeXLatexView = RaTeXView as LatexViewComponent;
+const readRaTeXMetrics: LatexMetricsReader = getTexMetrics;
 
 export type RaTeXMathProps = {
   content?: string;
@@ -25,6 +32,7 @@ export type RaTeXMathProps = {
 export const RaTeXMathInline: FC<RaTeXMathProps> = ({ content, style }) => (
   <MathInline
     LatexView={RaTeXLatexView}
+    getLatexMetrics={readRaTeXMetrics}
     {...(content === undefined
       ? {}
       : { content: normalizeInlineMathContent(content) })}

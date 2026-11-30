@@ -49,7 +49,7 @@ text. To draw LaTeX with [RaTeX](https://github.com/erweixin/RaTeX), install
 `ratex-react-native` and pass the renderers from the `/math` subpath:
 
 ```sh
-bunx expo install ratex-react-native@0.1.15   # or: bun add ratex-react-native@0.1.15
+bunx expo install ratex-react-native@0.1.16   # or: bun add ratex-react-native@0.1.16
 ```
 
 ```tsx
@@ -61,7 +61,7 @@ import { mathRenderers } from "react-native-nitro-markdown/math";
 </Markdown>;
 ```
 
-`ratex-react-native@0.1.15` requires React Native `>=0.84` and React
+`ratex-react-native@0.1.16` requires React Native `>=0.84` and React
 `>=19.2`, so RaTeX math rendering needs React Native 0.84 or later (an Expo SDK that
 ships React Native 0.84 or later). On React Native 0.77–0.83, do not install it and do not import
 the `/math` subpath; math stays readable as monospace text. The main entry and

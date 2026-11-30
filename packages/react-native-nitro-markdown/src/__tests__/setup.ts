@@ -435,12 +435,22 @@ jest.mock("react-native", () => ({
   },
   StyleSheet: {
     create: (obj: Record<string, unknown>) => obj,
-    flatten: (obj: unknown) => obj,
+    // Same merge as React Native: arrays apply in order, falsy entries skip.
+    flatten: function flatten(style: unknown): unknown {
+      if (!Array.isArray(style)) return style || undefined;
+      let merged: Record<string, unknown> | undefined;
+      for (const entry of style) {
+        const flat = flatten(entry);
+        if (flat && typeof flat === "object") merged = { ...merged, ...flat };
+      }
+      return merged;
+    },
   },
   Platform: {
     OS: "ios",
     select: (obj: Record<string, unknown>) => obj.ios,
   },
+  useWindowDimensions: jest.fn(() => ({ width: 390, height: 844, scale: 3, fontScale: 1 })),
 }));
 
 export { mockParser };

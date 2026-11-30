@@ -5,6 +5,8 @@ import {
   useMarkdownContext,
   type NodeRendererProps,
 } from "../../MarkdownContext";
+import { readMathTextLabel } from "../../utils/text-content";
+import { MarkdownText } from "../markdown-text";
 import { createThemedStyles } from "../style-cache";
 import type { MarkdownTheme } from "../../theme";
 
@@ -23,6 +25,7 @@ const TEXT_FLOW_TYPES: ReadonlySet<MarkdownNode["type"]> = new Set([
   "soft_break",
   "line_break",
   "html_inline",
+  "math_inline",
 ]);
 
 const childKey = (child: MarkdownNode, idx: number) =>
@@ -40,7 +43,11 @@ export const TableCell: FC<TableCellProps> = ({ node, Renderer }) => {
 
   if (children.every((child) => TEXT_FLOW_TYPES.has(child.type))) {
     return (
-      <Text style={textStyle}>
+      <MarkdownText
+        style={textStyle}
+        mathLabel={readMathTextLabel(children)}
+        fitMathToWidth={false}
+      >
         {children.map((child, idx) => (
           <Renderer
             key={childKey(child, idx)}
@@ -50,7 +57,7 @@ export const TableCell: FC<TableCellProps> = ({ node, Renderer }) => {
             parentIsText
           />
         ))}
-      </Text>
+      </MarkdownText>
     );
   }
 
@@ -60,7 +67,12 @@ export const TableCell: FC<TableCellProps> = ({ node, Renderer }) => {
     if (run.length === 0) return;
     const first = run[0]!;
     blocks.push(
-      <Text key={`run-${childKey(first, blocks.length)}`} style={textStyle}>
+      <MarkdownText
+        key={`run-${childKey(first, blocks.length)}`}
+        style={textStyle}
+        mathLabel={readMathTextLabel(run)}
+        fitMathToWidth={false}
+      >
         {run.map((child, idx) => (
           <Renderer
             key={childKey(child, idx)}
@@ -70,7 +82,7 @@ export const TableCell: FC<TableCellProps> = ({ node, Renderer }) => {
             parentIsText
           />
         ))}
-      </Text>,
+      </MarkdownText>,
     );
     run = [];
   };

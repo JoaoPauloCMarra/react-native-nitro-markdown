@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from "react";
-import { Text, StyleSheet, Platform, type TextStyle } from "react-native";
+import { StyleSheet, Platform, type TextStyle } from "react-native";
+import { MarkdownText } from "./markdown-text";
 import { createThemedStyles } from "./style-cache";
 import { useMarkdownContext } from "../MarkdownContext";
 import type { MarkdownTheme } from "../theme";
@@ -8,6 +9,11 @@ type HeadingProps = {
   level: number;
   children: ReactNode;
   style?: TextStyle;
+  /**
+   * The spoken text of a heading that holds inline math. Set it so formulas
+   * follow the heading size; on iOS it is the heading's accessibility label.
+   */
+  mathLabel?: string;
 };
 
 const ANDROID_SYSTEM_FONTS = new Set([
@@ -20,7 +26,12 @@ const ANDROID_SYSTEM_FONTS = new Set([
   "monospace",
 ]);
 
-export const Heading: FC<HeadingProps> = ({ level, children, style }) => {
+export const Heading: FC<HeadingProps> = ({
+  level,
+  children,
+  style,
+  mathLabel,
+}) => {
   const { theme } = useMarkdownContext();
   const styles = getHeadingStyles(theme);
 
@@ -35,9 +46,13 @@ export const Heading: FC<HeadingProps> = ({ level, children, style }) => {
   ];
 
   return (
-    <Text style={[...headingStyles, style]} accessibilityRole="header">
+    <MarkdownText
+      style={[...headingStyles, style]}
+      accessibilityRole="header"
+      mathLabel={mathLabel}
+    >
       {children}
-    </Text>
+    </MarkdownText>
   );
 };
 
