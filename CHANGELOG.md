@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Breaking changes are always listed first in each release section** so upgrades
 stay safe.
 
+## [0.18.0] - 2026-11-30
+
+### Breaking changes
+
+None.
+
+### Changed
+
+- Inline `$...$` formulas now render inside the text of their paragraph, heading, list item, table cell or block quote. Before, a paragraph that held a formula was a row of views, so its lines did not wrap like text. The rendered tree changes: a test that walks or snapshots it sees a `Text` where there was a `View`. A custom `math_inline` renderer is now also drawn inside that `Text`, so a view it returns sits on the text line.
+- On iOS, VoiceOver reads a text block that holds a formula from one label, with each formula as its LaTeX source. iOS does not read views inside text, so the label is made from the Markdown of that block.
+- `styles.text` now applies to paragraph text too. Before, it applied to text in list items and other blocks, but not to paragraphs. If your `styles.text` holds margins, padding or a background, move them to `styles.paragraph`.
+- With `mathRenderers`, a formula taller than the line removes the fixed line height of that text block, so the lines grow to fit it and do not overlap it.
+- With `mathRenderers`, a formula wider than the text block scales down to fit the width.
+- Formulas, inline and display, follow the OS text size. For an inline formula inside text, the text's `allowFontScaling` and `maxFontSizeMultiplier` apply too.
+- `styles.paragraph` is typed as a text style. All values that were valid before stay valid.
+
+### Fixed
+
+- A list bullet, number or task checkbox stays on the baseline of the first line next to it, also when that line holds a tall formula.
+- The task checkbox grows with the OS text size.
+- `styles.paragraph` color and font apply to the text around a formula. A paragraph with display math keeps its view styles on the paragraph and its text styles on the text.
+- Bold, italic and link text that contains a formula keeps its style around the formula. The formula itself takes the color and size of its paragraph, heading or cell.
+
+### Known limits
+
+- On a line with a tall formula, the background of inline `code` fills the full line height.
+- Tall formulas with a deep part below the baseline, such as a fraction, sit a little higher than the text baseline.
+- On Android, at an OS font scale other than 1, React Native can drop the underline of link text in a text block that holds a formula.
+- A formula that scaled down to fit grows back only when the window width changes. A container that gets narrower while the window keeps its width, such as a resizable side panel, does not scale it again.
+
 ## [0.17.1] - 2026-11-30
 
 ### Breaking changes

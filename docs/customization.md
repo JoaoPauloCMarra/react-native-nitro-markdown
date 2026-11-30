@@ -67,6 +67,11 @@ replacing a renderer:
 </Markdown>
 ```
 
+`styles.text` applies to the body text of every block, paragraphs included,
+but not to headings. Put text properties there (color, font, line height). Put
+margins, padding and backgrounds in `styles.paragraph`, which applies after
+`styles.text`.
+
 `line_break` and `soft_break` render as plain text and cannot carry a style, so
 their keys have no effect. Table styles apply to the matching table part:
 `table_head` and `table_body` wrap the header and body rows, `table_row` styles
@@ -130,6 +135,40 @@ import { mathRenderers } from "react-native-nitro-markdown/math";
 
 const renderers = { ...mathRenderers, blockquote: MyCallout };
 ```
+
+### Inline math layout
+
+Inline formulas render inside the text of their paragraph, heading, list item,
+table cell or block quote:
+
+- The text around a formula keeps the text style, including `styles.text`,
+  `styles.paragraph` and the styles of bold or link text that contains it. The
+  formula takes the color and size of its paragraph, heading or table cell.
+- A formula taller than the line removes the line height of that text block, so
+  the lines grow to fit the formula and do not overlap it.
+- A formula wider than the text block scales down to fit the width.
+- A formula that RaTeX cannot parse shows its source as monospace text.
+- Screen readers read each formula as its LaTeX source. iOS does not read
+  views inside text, so on iOS a text block with a formula gets one
+  accessibility label, made from the Markdown of that block. A custom
+  renderer for a node inside that text does not change the label.
+- Formulas follow the OS text size. For an inline formula inside text, the
+  text's `allowFontScaling` and `maxFontSizeMultiplier` apply too.
+- A list bullet, number or task checkbox stays on the baseline of the first
+  line next to it, also when that line holds a tall formula.
+
+Known limits:
+
+- On a line with a tall formula, the background of inline `code` fills the
+  full line height.
+- Tall formulas with a deep part below the baseline, such as a fraction, sit a
+  little higher than the text baseline.
+- On Android, at an OS font scale other than 1, React Native can drop the
+  underline of link text in a text block that holds a formula. This is a
+  React Native issue with views inside text, not a package issue.
+- After a wide formula scales down, it grows back only when the window width
+  changes. A container that gets narrower while the window keeps its width,
+  such as a resizable side panel, does not scale it again.
 
 ## Plugin pipeline
 

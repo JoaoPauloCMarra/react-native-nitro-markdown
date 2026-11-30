@@ -1,0 +1,8 @@
+open "com.nitromarkdown.example" "nitromarkdown://e2e-math-list-text" --relaunch
+wait "stable"
+wait id="e2e-math-list-text-screen"
+wait id="math-list-text-probe"
+wait text "math-list-text:tight-math-items=4;"
+wait text "x_1 > 0"
+wait text "x_{n+1} - x_n"
+close

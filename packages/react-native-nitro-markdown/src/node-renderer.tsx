@@ -12,9 +12,10 @@ import {
   Platform,
   type StyleProp,
   type TextStyle,
+  type ViewStyle,
 } from "react-native";
 import type { MarkdownNode } from "./headless";
-import { readTextContent } from "./utils/text-content";
+import { readMathTextLabel, readTextContent } from "./utils/text-content";
 import {
   useMarkdownContext,
   type CustomRenderer,
@@ -33,6 +34,7 @@ import {
   MathBlock,
   normalizeInlineMathContent,
 } from "./renderers/math";
+import { MarkdownText } from "./renderers/markdown-text";
 import { Paragraph } from "./renderers/paragraph";
 import { createThemedStyles } from "./renderers/style-cache";
 import { TableRenderer } from "./renderers/table/index";
@@ -54,14 +56,44 @@ const isInline = (type: MarkdownNode["type"]): boolean => {
   );
 };
 
-const INLINE_MATH_GROUP_STYLE = StyleSheet.create({
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    flexShrink: 1,
-  },
-});
+const TEXT_STYLE_KEYS: ReadonlySet<string> = new Set([
+  "color",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontWeight",
+  "fontVariant",
+  "letterSpacing",
+  "lineHeight",
+  "textAlign",
+  "textAlignVertical",
+  "textDecorationLine",
+  "textDecorationColor",
+  "textDecorationStyle",
+  "textShadowColor",
+  "textShadowOffset",
+  "textShadowRadius",
+  "textTransform",
+  "verticalAlign",
+  "writingDirection",
+  "includeFontPadding",
+  "userSelect",
+]);
+
+// Splits a paragraph style into the part for its view and the part for the
+// text inside it.
+const splitParagraphStyle = (
+  style: StyleProp<TextStyle>,
+): { view: ViewStyle | undefined; text: TextStyle | undefined } => {
+  const flat = StyleSheet.flatten(style) as TextStyle | undefined;
+  if (!flat) return { view: undefined, text: undefined };
+  const view: Record<string, unknown> = {};
+  const text: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(flat)) {
+    (TEXT_STYLE_KEYS.has(key) ? text : view)[key] = value;
+  }
+  return { view: view as ViewStyle, text: text as TextStyle };
+};
 
 const getRenderableText = (node: MarkdownNode): string => {
   if (node.content) return node.content;
@@ -95,19 +127,6 @@ const getPlainTextInline = (
   return text;
 };
 
-const containsMath = (nodes?: readonly MarkdownNode[]): boolean => {
-  if (!nodes || nodes.length === 0) return false;
-  const pending = [...nodes];
-  while (pending.length > 0) {
-    const node = pending.pop()!;
-    if (node.type === "math_inline" || node.type === "math_block") return true;
-    if (node.children) {
-      for (const child of node.children) pending.push(child);
-    }
-  }
-  return false;
-};
-
 type RenderChildNodesOptions = {
   children: readonly MarkdownNode[] | undefined;
   childInListItem: boolean;
@@ -116,6 +135,8 @@ type RenderChildNodesOptions = {
   renderers: ReturnType<typeof useMarkdownContext>["renderers"];
   baseStyles: BaseStyles;
   nodeStyles: ReturnType<typeof useMarkdownContext>["styles"];
+  /** Extra text style for the Text around each inline group. */
+  runTextStyle?: StyleProp<TextStyle>;
 };
 
 const renderChildNodes = ({
@@ -126,6 +147,7 @@ const renderChildNodes = ({
   renderers,
   baseStyles,
   nodeStyles,
+  runTextStyle,
 }: RenderChildNodesOptions): ReactNode => {
   if (!children || children.length === 0) return null;
 
@@ -136,12 +158,10 @@ const renderChildNodes = ({
     if (inlineGroupStart >= end) return;
 
     let plainTextOnly = true;
-    let hasMath = false;
     for (let index = inlineGroupStart; index < end; index += 1) {
-      const child = children[index]!;
-      plainTextOnly = plainTextOnly && isPlainTextInline(child);
-      hasMath = hasMath || child.type === "math_inline";
+      plainTextOnly = plainTextOnly && isPlainTextInline(children[index]!);
     }
+    const textStyle = [baseStyles.text, nodeStyles?.text, runTextStyle];
 
     if (
       plainTextOnly &&
@@ -154,10 +174,7 @@ const renderChildNodes = ({
         childParentIsText ? (
           inlineText
         ) : (
-          <Text
-            key={`inline-group-${elements.length}`}
-            style={[baseStyles.text, nodeStyles?.text]}
-          >
+          <Text key={`inline-group-${elements.length}`} style={textStyle}>
             {inlineText}
           </Text>
         ),
@@ -165,70 +182,33 @@ const renderChildNodes = ({
       return;
     }
 
-    const renderInline = (index: number, parentIsText: boolean) => {
+    const renderedNodes: ReactNode[] = [];
+    for (let index = inlineGroupStart; index < end; index += 1) {
       const child = children[index]!;
-      return (
+      renderedNodes.push(
         <NodeRenderer
           key={`${child.type}-${index}`}
           node={child}
           depth={depth + 1}
           inListItem={childInListItem}
-          parentIsText={parentIsText}
-        />
+          parentIsText
+        />,
       );
-    };
-
-    if (hasMath && !childParentIsText) {
-      // Math lays out as a view, so the text between two formulas gets its
-      // own Text with the base text style, as it does in a group without math.
-      const groupItems: ReactNode[] = [];
-      let runStart = inlineGroupStart;
-      const flushTextRun = (runEnd: number) => {
-        if (runStart >= runEnd) return;
-        const runNodes: ReactNode[] = [];
-        for (let index = runStart; index < runEnd; index += 1) {
-          runNodes.push(renderInline(index, true));
-        }
-        groupItems.push(
-          <Text
-            key={`text-run-${runStart}`}
-            style={[baseStyles.text, nodeStyles?.text]}
-          >
-            {runNodes}
-          </Text>,
-        );
-      };
-      for (let index = inlineGroupStart; index < end; index += 1) {
-        if (children[index]!.type !== "math_inline") continue;
-        flushTextRun(index);
-        groupItems.push(renderInline(index, false));
-        runStart = index + 1;
-      }
-      flushTextRun(end);
-      elements.push(
-        <View
-          key={`inline-group-${elements.length}`}
-          style={INLINE_MATH_GROUP_STYLE.container}
-        >
-          {groupItems}
-        </View>,
-      );
-      return;
     }
 
-    const renderedNodes: ReactNode[] = [];
-    for (let index = inlineGroupStart; index < end; index += 1) {
-      renderedNodes.push(renderInline(index, true));
-    }
-
-    const Wrapper = childParentIsText ? Fragment : Text;
-    const wrapperProps = childParentIsText
-      ? {}
-      : { style: [baseStyles.text, nodeStyles?.text] };
+    const key = `inline-group-${elements.length}`;
     elements.push(
-      <Wrapper key={`inline-group-${elements.length}`} {...wrapperProps}>
-        {renderedNodes}
-      </Wrapper>,
+      childParentIsText ? (
+        <Fragment key={key}>{renderedNodes}</Fragment>
+      ) : (
+        <MarkdownText
+          key={key}
+          style={textStyle}
+          mathLabel={readMathTextLabel(children, inlineGroupStart, end)}
+        >
+          {renderedNodes}
+        </MarkdownText>
+      ),
     );
   };
 
@@ -351,35 +331,53 @@ const NodeRendererComponent: FC<NodeRendererProps> = ({
       );
     }
 
-    case "heading":
+    case "heading": {
+      const headingLabel = readMathTextLabel(node.children);
       return (
         <Heading
           level={node.level ?? 1}
+          {...(headingLabel === undefined ? {} : { mathLabel: headingLabel })}
           {...(nodeStyles?.heading ? { style: nodeStyles.heading } : {})}
         >
           {renderChildren(node.children, inListItem, true)}
         </Heading>
       );
+    }
 
-    case "paragraph":
-      if (containsMath(node.children)) {
+    case "paragraph": {
+      // Display math is a view, so a paragraph that holds it lays out its
+      // blocks in a view and gives each text run the paragraph's text style.
+      if (node.children?.some((child) => child.type === "math_block")) {
+        const { view, text } = splitParagraphStyle(nodeStyles?.paragraph);
         return (
-          <Paragraph inListItem={inListItem} style={nodeStyles?.paragraph}>
-            {renderChildren(node.children, inListItem, false)}
+          <Paragraph inListItem={inListItem} style={view}>
+            {renderChildNodes({
+              children: node.children,
+              childInListItem: inListItem,
+              childParentIsText: false,
+              depth,
+              renderers,
+              baseStyles,
+              nodeStyles,
+              runTextStyle: text,
+            })}
           </Paragraph>
         );
       }
       return (
-        <Text
+        <MarkdownText
           style={[
             baseStyles.text,
+            nodeStyles?.text,
             inListItem ? undefined : { marginBottom: theme.spacing.l },
-            nodeStyles?.paragraph as StyleProp<TextStyle>,
+            nodeStyles?.paragraph,
           ]}
+          mathLabel={readMathTextLabel(node.children)}
         >
           {renderChildren(node.children, inListItem, true)}
-        </Text>
+        </MarkdownText>
       );
+    }
 
     case "text":
       if (parentIsText) {

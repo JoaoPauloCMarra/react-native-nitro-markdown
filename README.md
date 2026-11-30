@@ -84,6 +84,11 @@ import { mathRenderers } from "react-native-nitro-markdown/math";
 On React Native 0.77–0.83, skip it; math stays readable as monospace text. The
 main entry and `/headless` never load `ratex-react-native`.
 
+Inline formulas flow inside the text, keep its style, follow the OS text size,
+and scale down when wider than the line. See
+[inline math layout](docs/customization.md#inline-math-layout) for the layout
+rules and known limits.
+
 ## Expo Config
 
 No package-specific Expo config plugin is required. After installing the

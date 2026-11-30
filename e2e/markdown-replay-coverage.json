@@ -49,6 +49,11 @@
       "requires": "http-fixture"
     },
     {
+      "id": "math-inline",
+      "path": "e2e/qa-math-inline.ad",
+      "purpose": "Inline RaTeX formulas inside tight list items render as accessible views with their LaTeX labels"
+    },
+    {
       "id": "text-scale",
       "path": "e2e/qa-text-scale.ad",
       "purpose": "OS text-size scaling of a rendered Markdown body paragraph against a non-scaling baseline; changes device text size, restores medium, and must run last"
@@ -648,6 +653,19 @@
       "expectedText": "body-scaled=yes;",
       "assertion": "bodyHeight >= bodyBaseHeight * SCALED_BODY_RATIO",
       "claimLimit": "OS text size is set through agent-device settings and adopted only after relaunch; the probe measures onLayout height of the margin-stripped body paragraph line box, not glyph rendering, other node types or maxFontSizeMultiplier. Heading scaling is not asserted because Android 14+ nonlinear font scaling grows large sizes far less than fontScale (a 32sp h1 grows about 1.07x at fontScale 1.75)."
+    },
+    {
+      "id": "render.inline-math-text",
+      "coverage": "replay-asserted",
+      "kind": "public-api",
+      "transport": "With mathRenderers and a custom text renderer, the native AST holds four tight list items whose children include math_inline nodes, and the inline formulas in two of them are on screen as accessible views labelled with their LaTeX.",
+      "suite": "e2e/qa-math-inline.ad",
+      "source": "apps/example/app/e2e-math-list-text.tsx",
+      "trigger": "screen-load",
+      "statusId": "math-list-text-probe",
+      "expectedText": "math-list-text:tight-math-items=4;",
+      "assertion": "current.children?.some((child) => child.type === \"math_inline\")",
+      "claimLimit": "Replay reads the AST count and accessibility labels only. Text style next to a formula, baseline position, list marker alignment, wide-formula scaling and the invalid-formula fallback are proven by unit tests and device screenshots, not by replay."
     }
   ],
   "pending": [

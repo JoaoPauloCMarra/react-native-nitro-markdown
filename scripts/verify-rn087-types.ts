@@ -94,9 +94,7 @@ async function main(): Promise<void> {
         {
           compilerOptions: {
             allowSyntheticDefaultImports: true,
-            baseUrl: temporaryRoot,
             esModuleInterop: true,
-            ignoreDeprecations: "6.0",
             jsx: "react-native",
             module: "ESNext",
             moduleResolution: "bundler",

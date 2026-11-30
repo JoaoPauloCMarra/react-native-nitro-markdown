@@ -1,5 +1,6 @@
 import { MarkdownError } from "../errors";
 import type { MarkdownNode } from "../headless";
+import { normalizeInlineMathContent } from "./math-content";
 
 const MAX_TEXT_READ_NODES = 2_000_000;
 
@@ -35,6 +36,53 @@ export const readTextContent = (node: MarkdownNode): string => {
     }
   }
   return text;
+};
+
+const containsMath = (
+  nodes: readonly MarkdownNode[],
+  start: number,
+  end: number,
+): boolean => {
+  const pending = nodes.slice(start, end);
+  let visited = 0;
+  while (pending.length > 0) {
+    const node = pending.pop()!;
+    if (++visited > MAX_TEXT_READ_NODES) throw textReadBudgetError();
+    if (node.type === "math_inline" || node.type === "math_block") return true;
+    if (node.children) {
+      for (const child of node.children) pending.push(child);
+    }
+  }
+  return false;
+};
+
+/**
+ * What a screen reader says for a run of inline nodes: the text, with each
+ * formula as its LaTeX source. Undefined when the run holds no formula.
+ */
+export const readMathTextLabel = (
+  nodes: readonly MarkdownNode[] | undefined,
+  start = 0,
+  end = nodes?.length ?? 0,
+): string | undefined => {
+  if (!nodes || !containsMath(nodes, start, end)) return undefined;
+  const pending = nodes.slice(start, end).reverse();
+  let label = "";
+  while (pending.length > 0) {
+    const node = pending.pop()!;
+    if (node.type === "soft_break") label += " ";
+    else if (node.type === "line_break") label += "\n";
+    else if (node.type === "image") label += node.alt ?? "";
+    else if (node.type === "math_inline" && node.content !== undefined) {
+      label += normalizeInlineMathContent(node.content);
+    } else if (node.content !== undefined) label += node.content;
+    else if (node.children) {
+      for (let index = node.children.length - 1; index >= 0; index -= 1) {
+        pending.push(node.children[index]!);
+      }
+    }
+  }
+  return label;
 };
 
 export const readFlattenedText = (node: MarkdownNode): string => {

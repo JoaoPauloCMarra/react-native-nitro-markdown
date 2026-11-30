@@ -21,6 +21,44 @@ const ISSUE_MARKDOWN = [
   "Paragraphe avec **gras** à côté de $y^2$ et du texte.",
 ].join("\n");
 
+// Inline math in every text context, plus formulas that are tall, wide or
+// invalid.
+const EDGE_MARKDOWN = [
+  "## Titre avec $x_n$ et $\\frac{a}{b}$",
+  "",
+  "Un **gras avec $y^2$ dedans**, un [lien $a_b$](https://example.com) et `code` puis $\\sqrt{\\frac{a+b}{c+d}}$ haut.",
+  "",
+  "Large : $x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 + x_9 + x_{10} + x_{11} + x_{12} + x_{13}$ fin.",
+  "",
+  "Inline math should settle into the text flow as tokens arrive: $E = mc^2$ and $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$.",
+  "",
+  "Invalide : $\\frac{a}{$ reste du texte.",
+  "",
+  "| Terme | Valeur |",
+  "| --- | --- |",
+  "| $u_n$ | $\\frac{1}{n^2}$ et texte |",
+  "",
+  "> Citation avec $e^{i\\pi} + 1 = 0$ dedans.",
+  "",
+  "- [x] Tâche $\\frac{a}{b}$ faite",
+  "- [ ] Tâche simple",
+  "",
+  "1. Élément large",
+  "",
+  "   $\\sqrt{\\frac{a+b}{c+d}}$ en tête de paragraphe.",
+  "",
+  "Avant",
+  "$$",
+  "\\int_0^1 x^2 \\, dx = \\frac{1}{3}",
+  "$$",
+  "après le bloc.",
+].join("\n");
+
+const STYLED = {
+  text: { letterSpacing: 0.3 },
+  paragraph: { color: "#fbbf24", marginBottom: 20 },
+} as const;
+
 const BACKGROUND = "#0f0b1e";
 
 // An app-level text renderer that returns a bare Text, as chat apps do to
@@ -77,6 +115,18 @@ export default function MathListTextScreen() {
       <Text style={styles.caption}>Default renderers</Text>
       <Markdown theme={darkMarkdownTheme} renderers={mathRenderers}>
         {ISSUE_MARKDOWN}
+      </Markdown>
+      <Text style={styles.caption}>Edge cases</Text>
+      <Markdown theme={darkMarkdownTheme} renderers={mathRenderers}>
+        {EDGE_MARKDOWN}
+      </Markdown>
+      <Text style={styles.caption}>styles.paragraph color with math</Text>
+      <Markdown
+        theme={darkMarkdownTheme}
+        renderers={mathRenderers}
+        styles={STYLED}
+      >
+        {"Paragraphe jaune avec $x^2$ et **gras**.\n\nSans math, aussi jaune."}
       </Markdown>
       <Text style={styles.token}>{label}</Text>
     </ScrollView>

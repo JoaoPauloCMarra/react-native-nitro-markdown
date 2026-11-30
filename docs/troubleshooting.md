@@ -13,6 +13,13 @@ That is the default. To draw LaTeX, install the optional peer
 `mathRenderers` from `react-native-nitro-markdown/math` through `renderers`.
 See [installation](./installation.md#math-rendering-optional).
 
+### Inline formula shows its LaTeX source
+
+RaTeX could not parse the formula, so it renders as monospace text. Check the
+LaTeX, for example for an unclosed `{`. For the layout rules and known limits
+of inline formulas, see
+[inline math layout](./customization.md#inline-math-layout).
+
 ### Metro cannot resolve `ratex-react-native`
 
 Only `react-native-nitro-markdown/math` imports `ratex-react-native`. Either
