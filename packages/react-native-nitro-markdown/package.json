@@ -144,7 +144,7 @@
     "react": "*",
     "react-native": ">=0.77.0",
     "react-native-nitro-modules": ">=0.37.0 <0.38.0",
-    "ratex-react-native": ">=0.1.4"
+    "ratex-react-native": ">=0.1.16"
   },
   "peerDependenciesMeta": {
     "ratex-react-native": {

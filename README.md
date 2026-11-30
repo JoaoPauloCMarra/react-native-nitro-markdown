@@ -440,6 +440,19 @@ API. Do not override the React Native version selected by Expo.
 Web and Expo Go are not supported runtime targets because the parser requires
 Nitro Modules (JSI). See the [installation platform matrix](https://github.com/JoaoPauloCMarra/react-native-nitro-markdown/blob/main/docs/installation.md#platform-support).
 
+### Upgrading from 0.17.x
+
+Version `0.18.0` renders inline math inside the text around it:
+
+1. If you use `react-native-nitro-markdown/math`, install
+   `ratex-react-native@0.1.16` or later.
+2. `styles.text` now applies to paragraphs too. Move margins, padding or a
+   background in it to `styles.paragraph`.
+3. A paragraph with an inline formula renders as a `Text`, not a row of views.
+   Update snapshot tests of that tree.
+4. A custom `math_inline` renderer is drawn on the text line. Do not give the
+   view it returns a full width or block layout.
+
 ### Upgrading from 0.12.x
 
 Version `0.13.0` moves RaTeX math rendering to an optional subpath:

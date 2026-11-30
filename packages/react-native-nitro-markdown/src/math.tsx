@@ -14,7 +14,12 @@ import {
   type LatexViewComponent,
 } from "./renderers/math";
 
-export type { LatexViewComponent, LatexViewProps } from "./renderers/math";
+export type {
+  LatexMetrics,
+  LatexMetricsReader,
+  LatexViewComponent,
+  LatexViewProps,
+} from "./renderers/math";
 
 const RaTeXLatexView = RaTeXView as LatexViewComponent;
 const readRaTeXMetrics: LatexMetricsReader = getTexMetrics;

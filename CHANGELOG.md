@@ -13,17 +13,20 @@ stay safe.
 
 ### Breaking changes
 
-None.
+- `styles.text` now applies to paragraph text too. Before, it applied to text in list items and other blocks, but not to paragraphs. If your `styles.text` holds margins, padding or a background, move them to `styles.paragraph`.
+- A paragraph that holds an inline formula now renders as a `Text`, not a row of views. A test that walks or snapshots the rendered tree sees a `Text` where there was a `View`. Update those snapshots.
+- A custom `math_inline` renderer is now drawn inside the text. A view it returns sits on the text line; do not give it a full width or block layout.
+- The optional peer `ratex-react-native` now needs `>=0.1.16` (was `>=0.1.4`). The `/math` renderers use its formula metrics, which older versions do not have. Run `bunx expo install ratex-react-native@0.1.16`.
 
 ### Changed
 
-- Inline `$...$` formulas now render inside the text of their paragraph, heading, list item, table cell or block quote. Before, a paragraph that held a formula was a row of views, so its lines did not wrap like text. The rendered tree changes: a test that walks or snapshots it sees a `Text` where there was a `View`. A custom `math_inline` renderer is now also drawn inside that `Text`, so a view it returns sits on the text line.
+- Inline `$...$` formulas now render inside the text of their paragraph, heading, list item, table cell or block quote. Before, a paragraph that held a formula was a row of views, so its lines did not wrap like text.
 - On iOS, VoiceOver reads a text block that holds a formula from one label, with each formula as its LaTeX source. iOS does not read views inside text, so the label is made from the Markdown of that block.
-- `styles.text` now applies to paragraph text too. Before, it applied to text in list items and other blocks, but not to paragraphs. If your `styles.text` holds margins, padding or a background, move them to `styles.paragraph`.
 - With `mathRenderers`, a formula taller than the line removes the fixed line height of that text block, so the lines grow to fit it and do not overlap it.
 - With `mathRenderers`, a formula wider than the text block scales down to fit the width.
 - Formulas, inline and display, follow the OS text size. For an inline formula inside text, the text's `allowFontScaling` and `maxFontSizeMultiplier` apply too.
 - `styles.paragraph` is typed as a text style. All values that were valid before stay valid.
+- The `LatexMetrics` and `LatexMetricsReader` types are exported, for custom inline math renderers that pass `getLatexMetrics` to `MathInline`.
 
 ### Fixed
 

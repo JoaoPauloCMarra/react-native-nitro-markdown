@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeSourceSha256": "cdf3dfbd65e37f5b48be946a2bbd8de8b5cdfe8b62bf83d07270383483eff230",
+  "runtimeSourceSha256": "4bb7455ea78123c1ab4e5fd870ac9e9820c8874c307af75c04ce1fa6cc6e4353",
   "runtimeSourceFiles": [
     "apps/example/app.config.js",
     "apps/example/app/(tabs)/_layout.tsx",
