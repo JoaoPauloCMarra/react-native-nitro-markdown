@@ -120,15 +120,13 @@ describe("Markdown renderer accessibility", () => {
     };
 
     const renderer = renderMarkdown(ast, { styles: { text: textStyle } });
-    const textNodes = renderer.root.findAll(
-      (node) =>
-        node.type === hostType("Text") &&
-        (node.props.children === "Before " || node.props.children === " after"),
-    );
-
-    expect(textNodes).toHaveLength(2);
-    for (const node of textNodes) {
-      expect(node.props.style).toContain(textStyle);
+    for (const content of ["Before ", " after"]) {
+      const [textNode] = renderer.root.findAll((node) =>
+        node.children.includes(content),
+      );
+      let host = textNode ?? null;
+      while (host && host.type !== hostType("Text")) host = host.parent;
+      expect(host?.props.style).toContain(textStyle);
     }
   });
 

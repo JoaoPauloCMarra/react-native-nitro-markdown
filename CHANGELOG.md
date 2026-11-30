@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Breaking changes are always listed first in each release section** so upgrades
 stay safe.
 
+## [0.17.1] - 2026-11-30
+
+### Breaking changes
+
+None.
+
+### Fixed
+
+- Text next to an inline `$...$` formula keeps the theme text style (color, size, line height, font). Before, in a paragraph or a tight list item that held a formula, plain text, bold, italic and strikethrough lost these styles, and a custom `text` renderer that returned a bare `Text` showed in the system default color and line height. On a dark theme the text was black. ([#104](https://github.com/JoaoPauloCMarra/react-native-nitro-markdown/issues/104))
+
+### Changed
+
+- Tested with Expo SDK 58 `expo` 58.1.0 (React Native 0.88.1). Peer dependency ranges are unchanged.
+
 ## [0.17.0] - 2026-11-25
 
 ### Breaking changes

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeSourceSha256": "803dfc61df023e4ec414021564475a491383e325289921697a316d569e82cd71",
+  "runtimeSourceSha256": "f92fa3a8812164db07194120826d690de01db5560e1cc0e75dbb57a8a99a3c35",
   "runtimeSourceFiles": [
     "apps/example/app.config.js",
     "apps/example/app/(tabs)/_layout.tsx",
@@ -13,6 +13,7 @@
     "apps/example/app/bench-stream.tsx",
     "apps/example/app/e2e-api.tsx",
     "apps/example/app/e2e-contracts.tsx",
+    "apps/example/app/e2e-math-list-text.tsx",
     "apps/example/app/e2e-render-contracts.tsx",
     "apps/example/app/e2e-render.tsx",
     "apps/example/app/e2e-text-scale.tsx",

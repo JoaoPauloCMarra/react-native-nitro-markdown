@@ -165,30 +165,60 @@ const renderChildNodes = ({
       return;
     }
 
-    const renderedNodes: ReactNode[] = [];
-    for (let index = inlineGroupStart; index < end; index += 1) {
+    const renderInline = (index: number, parentIsText: boolean) => {
       const child = children[index]!;
-      renderedNodes.push(
+      return (
         <NodeRenderer
           key={`${child.type}-${index}`}
           node={child}
           depth={depth + 1}
           inListItem={childInListItem}
-          parentIsText={childParentIsText || !hasMath}
-        />,
+          parentIsText={parentIsText}
+        />
       );
-    }
+    };
 
     if (hasMath && !childParentIsText) {
+      // Math lays out as a view, so the text between two formulas gets its
+      // own Text with the base text style, as it does in a group without math.
+      const groupItems: ReactNode[] = [];
+      let runStart = inlineGroupStart;
+      const flushTextRun = (runEnd: number) => {
+        if (runStart >= runEnd) return;
+        const runNodes: ReactNode[] = [];
+        for (let index = runStart; index < runEnd; index += 1) {
+          runNodes.push(renderInline(index, true));
+        }
+        groupItems.push(
+          <Text
+            key={`text-run-${runStart}`}
+            style={[baseStyles.text, nodeStyles?.text]}
+          >
+            {runNodes}
+          </Text>,
+        );
+      };
+      for (let index = inlineGroupStart; index < end; index += 1) {
+        if (children[index]!.type !== "math_inline") continue;
+        flushTextRun(index);
+        groupItems.push(renderInline(index, false));
+        runStart = index + 1;
+      }
+      flushTextRun(end);
       elements.push(
         <View
           key={`inline-group-${elements.length}`}
           style={INLINE_MATH_GROUP_STYLE.container}
         >
-          {renderedNodes}
+          {groupItems}
         </View>,
       );
       return;
+    }
+
+    const renderedNodes: ReactNode[] = [];
+    for (let index = inlineGroupStart; index < end; index += 1) {
+      renderedNodes.push(renderInline(index, true));
     }
 
     const Wrapper = childParentIsText ? Fragment : Text;
