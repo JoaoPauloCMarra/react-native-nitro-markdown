@@ -37,6 +37,12 @@ The fork is deliberately minimal so upstream fixes stay easy to re-apply:
 4. **Standalone display-math fences** — With the existing math flag enabled,
    NitroMarkdown recognizes exact line-oriented `$$` fences and reuses the
    existing fenced-code storage and callbacks to emit opaque math content.
+   Content may also sit on a fence line: `$$x` opens a block only when a
+   line with `$$` alone or content followed by `$$` comes before the next
+   blank line, and a block opened that way also ends at a blank line.
+   Content followed by `$$` (not `$$$` or `\$$`, with no other `$$` on the
+   line) closes any `$$` block, and that content is its last line. The
+   fenced-block `data` values are named `MD_FENCE_*`.
 5. **Explicit capacity bounds** — Label-table growth checks both the stored
    unsigned capacity and allocation byte size before narrowing. The fixed
    admonition tag lengths are explicitly converted to `MD_OFFSET`.

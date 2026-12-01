@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Breaking changes are always listed first in each release section** so upgrades
 stay safe.
 
+## [0.18.1] - 2026-12-01
+
+### Breaking changes
+
+- None.
+
+### Fixed
+
+- Display math with content on the `$$` line now renders as one formula. `$$z = x^2` on the opening line, or `x^2 = 2$$` on the closing line, no longer shifts every later `$$` fence. Before, prose between formulas rendered as math, formulas rendered as raw LaTeX, and the rest of the message after the last `$$` rendered as math ([#107](https://github.com/JoaoPauloCMarra/react-native-nitro-markdown/issues/107)).
+- A `$$` line followed by content opens a formula only when a closing line comes before the next blank line, and that formula always ends at a blank line. A stray `$$5` stays text and cannot take over the paragraphs after it.
+- While streaming, a formula whose opening line holds content is held back until its closing line arrives, as a formula opened by `$$` alone already was.
+
 ## [0.18.0] - 2026-11-30
 
 ### Breaking changes

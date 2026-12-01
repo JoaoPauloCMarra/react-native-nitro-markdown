@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeSourceSha256": "4bb7455ea78123c1ab4e5fd870ac9e9820c8874c307af75c04ce1fa6cc6e4353",
+  "runtimeSourceSha256": "8b61227129a9963400a99023bafbb7ca5c28309ca28ed04662128b351ec50dc1",
   "runtimeSourceFiles": [
     "apps/example/app.config.js",
     "apps/example/app/(tabs)/_layout.tsx",
@@ -13,6 +13,7 @@
     "apps/example/app/bench-stream.tsx",
     "apps/example/app/e2e-api.tsx",
     "apps/example/app/e2e-contracts.tsx",
+    "apps/example/app/e2e-math-fences.tsx",
     "apps/example/app/e2e-math-list-text.tsx",
     "apps/example/app/e2e-render-contracts.tsx",
     "apps/example/app/e2e-render.tsx",
@@ -141,7 +142,7 @@
     "packages/react-native-nitro-markdown/src/utils/stream-view.ts",
     "packages/react-native-nitro-markdown/src/utils/text-content.ts"
   ],
-  "replayInputsSha256": "7828c8672e14973965d23800191b4912ccd60b12a82bf7c3d65f7ad59dee2ebc",
+  "replayInputsSha256": "f87562d082cdbc4ca78eb843467bf2359553504e5b318be5fe2542620849698d",
   "replayInputs": [
     "e2e/markdown-replay-coverage.json",
     "e2e/qa-api.ad",
@@ -149,6 +150,7 @@
     "e2e/qa-contracts.ad",
     "e2e/qa-deeplink.ad",
     "e2e/qa-full-features.ad",
+    "e2e/qa-math-fences.ad",
     "e2e/qa-math-inline.ad",
     "e2e/qa-render-contracts.ad",
     "e2e/qa-render-stress.ad",
@@ -165,6 +167,7 @@
     "render-contracts",
     "contracts-http",
     "math-inline",
+    "math-fences",
     "text-scale"
   ]
 }

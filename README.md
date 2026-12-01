@@ -195,6 +195,23 @@ including blank lines and Markdown-looking lines. Inline display math such as
 openers keep the existing inline Markdown behavior. A valid unclosed opener
 consumes its content through EOF as one math block.
 
+Content can also sit on a fence line, as LLMs often write it:
+
+```text
+$$z = x^2 + 2y^2
+$$
+
+$$
+x^2 + 2y^2 = 2$$
+```
+
+A line that ends with `$$` closes the block, and the content before `$$` is
+the last line of the formula. The `$$` must not follow another `$` or a
+backslash, and no other `$$` may be on that line. A line that starts with `$$`
+and holds content opens a block only when a closing line comes before the next
+blank line; such a block also ends at a blank line, so a stray `$$5` stays
+text.
+
 ## Headless parsing
 
 ```ts
