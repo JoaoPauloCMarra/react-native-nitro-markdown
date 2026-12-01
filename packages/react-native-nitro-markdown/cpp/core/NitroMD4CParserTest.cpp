@@ -393,6 +393,9 @@ public:
         testIssue74PublicDisplayMath();
         testIssue74StandaloneEqualsDisplayMath();
         testIssue74StandaloneDisplayMathContract();
+        testIssue107ContentOnFenceLine();
+        testIssue107FenceGrammar();
+        testIssue107Streaming();
         testParserOptionToggles();
         testHtmlDisabledByDefault();
         testHtmlEnabled();
@@ -3413,6 +3416,267 @@ private:
         assertPublicMathBlock(streamingJson, "streaming");
     }
 
+    static void testIssue107ContentOnFenceLine() {
+        MD4CParser parser;
+        ParserOptions options{true, true, true, true};
+        const std::string tail =
+            "\n\nComme $x^2\\geq0$, on a $z\\geq0$.\n\n"
+            "Pour $z=2$ :\n\n"
+            "$$\n"
+            "x^2+2y^2=2 \\Longleftrightarrow \\frac{x^2}{2}+y^2=1.\n"
+            "$$\n\n"
+            "La courbe de niveau est une ellipse.\n\n"
+            "### Méthode\n\n"
+            "1. Un\n"
+            "2. Deux\n";
+
+        for (const auto& [head, name] : std::vector<std::pair<std::string, std::string>>{
+            {"On pose :\n\n$$z = x^2+2y^2\n$$", "opener with content"},
+            {"On pose :\n\n$$\nz = x^2+2y^2$$", "closer with content"},
+            {"On pose :\n\n$$z = x^2+2y^2$$", "one-line display"},
+        }) {
+            const auto result = parser.parse(head + tail, options);
+            std::vector<std::string> formulas;
+            std::function<void(const std::shared_ptr<MarkdownNode>&)> collect =
+                [&](const std::shared_ptr<MarkdownNode>& node) {
+                    if (!node) return;
+                    if (node->type == NodeType::MathBlock) {
+                        formulas.push_back(flattenNodeText(node));
+                        return;
+                    }
+                    for (const auto& child : node->children) collect(child);
+                };
+            collect(result);
+            const auto trim = [](std::string value) {
+                const auto first = value.find_first_not_of(" \t\r\n");
+                const auto last = value.find_last_not_of(" \t\r\n");
+                return first == std::string::npos ? std::string() : value.substr(first, last - first + 1);
+            };
+            const auto heading = findFirstNode(result, NodeType::Heading);
+            TestRunner::assertTrue(
+                formulas.size() == 2 &&
+                trim(formulas[0]) == "z = x^2+2y^2" &&
+                trim(formulas[1]).rfind("x^2+2y^2=2", 0) == 0,
+                "Issue #107 " + name + ": two display formulas with their own content"
+            );
+            TestRunner::assertTrue(
+                heading && trim(flattenNodeText(heading)) == "Méthode" &&
+                countNodes(result, NodeType::List) == 1 &&
+                countNodes(result, NodeType::MathInline) == 3,
+                "Issue #107 " + name + ": blocks after the formulas still parse"
+            );
+        }
+    }
+
+    static std::vector<std::string> mathBlockTexts(const std::shared_ptr<MarkdownNode>& root) {
+        std::vector<std::string> texts;
+        std::function<void(const std::shared_ptr<MarkdownNode>&)> collect =
+            [&](const std::shared_ptr<MarkdownNode>& node) {
+                if (!node) return;
+                if (node->type == NodeType::MathBlock) {
+                    std::string text;
+                    for (const auto& child : node->children) text += child->content.value_or("");
+                    texts.push_back(text);
+                    return;
+                }
+                for (const auto& child : node->children) collect(child);
+            };
+        collect(root);
+        return texts;
+    }
+
+    static void testIssue107FenceGrammar() {
+        MD4CParser parser;
+        ParserOptions options{true, true, true, true};
+
+        // markdown, expected math block texts, text that must stay outside math
+        struct Case { std::string markdown; std::vector<std::string> math; std::string outside; };
+        const std::vector<Case> cases = {
+            {"$$z = 1\n$$\n\nafter", {"z = 1\n"}, "after"},
+            {"$$\nz = 1$$\n\nafter", {"z = 1\n"}, "after"},
+            {"$$z = 1$$\n\nafter", {"z = 1"}, "after"},
+            {"$$a\nb\nc$$\n\nafter", {"a\nb\nc\n"}, "after"},
+            {"$$z = 1  \t\n$$", {"z = 1\n"}, ""},
+            {"$$  z = 1\n$$", {"z = 1\n"}, ""},
+            {"$$\nz = 1 $$  \n\nafter", {"z = 1\n"}, "after"},
+            {"$$z = 1\r\n$$\r\n\r\nafter", {"z = 1\n"}, "after"},
+            {"$$z = 1\r$$\r\rafter", {"z = 1\n"}, "after"},
+            {"$$\r\nz = 1$$\r\n\r\nafter", {"z = 1\n"}, "after"},
+            {"> $$z = 1\n> $$\n\nafter", {"z = 1\n"}, "after"},
+            {"> $$\n> z = 1$$\n\nafter", {"z = 1\n"}, "after"},
+            {"- $$z = 1\n  $$\n\nafter", {"z = 1\n"}, "after"},
+            {"- $$\n  z = 1$$\n\nafter", {"z = 1\n"}, "after"},
+            // No closer before a blank line: the opener line stays text.
+            {"$$5 lunch\ntext\n\nrest $x$", {}, "rest"},
+            {"$$a\n\nb$$\n\nrest", {}, "rest"},
+            {"$$a\n>\nb$$", {}, "b"},
+            // Lines that are not content closers stay inside the block.
+            {"$$\nx\n$$x$$\ny\n$$\n\nafter", {"x\n$$x$$\ny\n"}, "after"},
+            {"$$\nx\ny$$$\n$$\n\nafter", {"x\ny$$$\n"}, "after"},
+            {"$$\nx\ny\\$$\n$$\n\nafter", {"x\ny\\$$\n"}, "after"},
+            {"$$\nx\ny $$ z\n$$\n\nafter", {"x\ny $$ z\n"}, "after"},
+            // Lines that are not content openers.
+            {"$$$z\n$$\nw", {"w\n"}, "$$$z"},
+            {"\\$$z\n$$\nw", {"w\n"}, "z"},
+            {"    $$z\n$$\nw", {"w\n"}, "$$z"},
+        };
+        for (size_t index = 0; index < cases.size(); index++) {
+            const auto& testCase = cases[index];
+            const auto result = parser.parse(testCase.markdown, options);
+            const auto texts = mathBlockTexts(result);
+            std::string outsideMath;
+            std::function<void(const std::shared_ptr<MarkdownNode>&)> collectOutside =
+                [&](const std::shared_ptr<MarkdownNode>& node) {
+                    if (!node || node->type == NodeType::MathBlock) return;
+                    if (node->content) outsideMath += *node->content;
+                    for (const auto& child : node->children) collectOutside(child);
+                };
+            collectOutside(result);
+            TestRunner::assertTrue(
+                texts == testCase.math &&
+                outsideMath.find(testCase.outside) != std::string::npos &&
+                hasValidMonotonicOffsets(result, result->end),
+                "Issue #107 grammar: case " + std::to_string(index)
+            );
+        }
+
+        // A math block starts at its opening $$ and ends one past its content,
+        // as a block with $$ alone on both fence lines does.
+        const std::string offsetMarkdown = "π\n\n$$π + z\n$$\n\n$$\nπ - z$$\n\nπ";
+        const auto offsetResult = parser.parse(offsetMarkdown, options);
+        std::vector<std::shared_ptr<MarkdownNode>> mathNodes;
+        for (const auto& child : offsetResult->children) {
+            if (child->type == NodeType::MathBlock) mathNodes.push_back(child);
+        }
+        TestRunner::assertTrue(
+            mathNodes.size() == 2 &&
+            mathNodes[0]->beg == 3 && mathNodes[0]->end == 11 &&
+            mathNodes[1]->beg == 15 && mathNodes[1]->end == 24 &&
+            offsetResult->end == 28 &&
+            hasValidMonotonicOffsets(offsetResult, offsetResult->end),
+            "Issue #107 offsets: exact UTF-16 ranges for content fences"
+        );
+
+        // A content opener with no closer scans to the next blank line once.
+        std::string adversarial;
+        adversarial.reserve(400'000);
+        for (size_t index = 0; index < 20'000; index++) adversarial += "$$x content\n";
+        const auto start = std::chrono::steady_clock::now();
+        const auto adversarialResult = parser.parse(adversarial, options);
+        const auto elapsed = std::chrono::steady_clock::now() - start;
+        TestRunner::assertTrue(
+            countNodes(adversarialResult, NodeType::MathBlock) == 0 &&
+            std::chrono::duration_cast<std::chrono::seconds>(elapsed).count() < 5,
+            "Issue #107 bounded opener scan: 20k content openers without a closer"
+        );
+
+        // Quoted openers that each end with their quote, all before one far
+        // closer: each scan finds the same closer.
+        std::string quoted;
+        quoted.reserve(200'000);
+        for (size_t index = 0; index < 12'000; index++) quoted += "> $$a\nx\n";
+        quoted += "z$$\n";
+        const auto quotedStart = std::chrono::steady_clock::now();
+        (void)parser.parse(quoted, options);
+        const auto quotedElapsed = std::chrono::steady_clock::now() - quotedStart;
+        TestRunner::assertTrue(
+            std::chrono::duration_cast<std::chrono::milliseconds>(quotedElapsed).count() < 250,
+            "Issue #107 bounded opener scan: 12k quoted openers before one far closer"
+        );
+    }
+
+    static void testIssue107Streaming() {
+        using ::margelo::nitro::Markdown::HybridMarkdownParser;
+        using ::margelo::nitro::Markdown::HybridMarkdownSession;
+        using BindingParserOptions = ::margelo::nitro::Markdown::ParserOptions;
+
+        const std::string tail =
+            "\n\nComme $x^2\\geq0$, on a $z\\geq0$.\n\n"
+            "Pour $z=2$ :\n\n"
+            "$$\n"
+            "x^2+2y^2=2 \\Longleftrightarrow \\frac{x^2}{2}+y^2=1.\n"
+            "$$\n\n"
+            "La courbe de niveau est une ellipse.\n\n"
+            "### Méthode\n\n"
+            "1. Un\n"
+            "2. Deux\n";
+        const ParserOptions options{true, true, false, true};
+        BindingParserOptions bindingOptions;
+        bindingOptions.math = true;
+        MD4CParser parser;
+
+        for (const auto& [head, name] : std::vector<std::pair<std::string, std::string>>{
+            {"On pose :\n\n$$z = x^2+2y^2\n$$", "opener with content"},
+            {"On pose :\n\n$$\nz = x^2+2y^2$$", "closer with content"},
+        }) {
+            const std::string markdown = head + tail;
+
+            bool prefixesContained = true;
+            for (size_t end = 0; end <= markdown.size(); end++) {
+                if (end < markdown.size() && markdown[end] != '\n') continue;
+                const std::string prefix = markdown.substr(0, end);
+                const auto view = streamViewText(prefix, options, StreamViewOptions{});
+                const auto shown = parser.parse(view.modified ? view.text : prefix, options);
+                for (const auto& text : mathBlockTexts(shown)) {
+                    if (text.find("Comme") != std::string::npos ||
+                        text.find("courbe") != std::string::npos ||
+                        text.find("Méthode") != std::string::npos) {
+                        prefixesContained = false;
+                    }
+                }
+            }
+            TestRunner::assertTrue(
+                prefixesContained,
+                "Issue #107 streaming " + name + ": no line prefix shows prose inside a formula"
+            );
+
+            const auto finalView = streamViewText(markdown, options, StreamViewOptions{});
+            const auto finalShown = parser.parse(finalView.modified ? finalView.text : markdown, options);
+            TestRunner::assertTrue(
+                mathBlockTexts(finalShown).size() == 2 &&
+                countNodes(finalShown, NodeType::Heading) == 1 &&
+                countNodes(finalShown, NodeType::List) == 1,
+                "Issue #107 streaming " + name + ": the full stream view shows every block"
+            );
+
+            HybridMarkdownParser coldParser;
+            const auto cold = coldParser.parseWithOptions(markdown, bindingOptions);
+            auto warm = std::make_shared<HybridMarkdownSession>();
+            size_t lineStart = 0;
+            while (lineStart < markdown.size()) {
+                const size_t lineEnd = markdown.find('\n', lineStart);
+                const size_t next = lineEnd == std::string::npos ? markdown.size() : lineEnd + 1;
+                warm->append(markdown.substr(lineStart, next - lineStart));
+                (void)warm->parseWithOptions(bindingOptions);
+                lineStart = next;
+            }
+            TestRunner::assertEqual(
+                cold,
+                warm->parseWithOptions(bindingOptions),
+                "Issue #107 streaming " + name + ": warm session appends match a cold parse"
+            );
+        }
+
+        const auto pendingView =
+            streamViewText("On pose :\n\n$$z = x^2+2y^2\n", options, StreamViewOptions{});
+        const auto pendingShown = parser.parse(
+            pendingView.modified ? pendingView.text : std::string("On pose :\n\n$$z = x^2+2y^2\n"),
+            options
+        );
+        std::string pendingText;
+        std::function<void(const std::shared_ptr<MarkdownNode>&)> collectText =
+            [&](const std::shared_ptr<MarkdownNode>& node) {
+                if (!node || node->type == NodeType::MathBlock) return;
+                if (node->type == NodeType::Text && node->content) pendingText += *node->content;
+                for (const auto& child : node->children) collectText(child);
+            };
+        collectText(pendingShown);
+        TestRunner::assertTrue(
+            pendingText.find("$$") == std::string::npos && pendingText.find("On pose") != std::string::npos,
+            "Issue #107 streaming: a content opener waiting for its closer is held back, not shown as text"
+        );
+    }
+
     static void testIssue74StandaloneDisplayMathContract() {
         MD4CParser parser;
         ParserOptions options{true, true, true, true};
@@ -6189,9 +6453,9 @@ private:
             }
         }
         TestRunner::assertEqual(
-            "9657236393481092679",
+            "9995262536649709945",
             std::to_string(hash),
-            "Golden: production-flag JSON, offsets and plain text are byte-identical to the previous release output (updated for the md4c 0.6.0 reference-definition rule fix; plain text updated for inline math, html blocks, image titles and Unicode trim)"
+            "Golden: production-flag JSON, offsets and plain text are byte-identical to the previous release output (updated for the md4c 0.6.0 reference-definition rule fix; plain text updated for inline math, html blocks, image titles and Unicode trim; issue #107: content followed by $$ closes a math block)"
         );
     }
 

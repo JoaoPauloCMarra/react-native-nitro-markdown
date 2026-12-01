@@ -278,7 +278,19 @@ struct MD_CTX_tag {
     int html_block_type;    /* For checking closing raw HTML condition. */
     int last_line_has_list_loosening_effect;
     int consecutive_blank_lines;
+    /* Results of the last closer scans (see md_math_closer_follows): where the
+     * last scan that found no closer stopped, and where the last closer found
+     * begins. */
+    OFF math_closer_scan_fail_end;
+    OFF math_closer_scan_hit_beg;
 };
+
+/* MD_LINE_FENCEDCODE data, and MD_BLOCK_CODE data of fenced blocks. */
+#define MD_FENCE_CODE           1   /* ``` or ~~~ fence */
+#define MD_FENCE_MATH           2   /* $$ alone on its line */
+#define MD_FENCE_MATH_CONTENT   3   /* $$ followed by content on the same line */
+#define MD_FENCE_MATH_CLOSER    4   /* content followed by $$: the last line of a math block */
+#define MD_FENCE_IS_MATH(data)  ((data) == MD_FENCE_MATH || (data) == MD_FENCE_MATH_CONTENT)
 
 enum MD_LINETYPE_tag {
     MD_LINE_BLANK,
@@ -5482,9 +5494,25 @@ abort:
 }
 
 static int
-md_process_code_block_contents(MD_CTX* ctx, int is_fenced, int is_math, const MD_VERBATIMLINE* lines, MD_SIZE n_lines)
+md_process_code_block_contents(MD_CTX* ctx, unsigned fence, const MD_VERBATIMLINE* lines, MD_SIZE n_lines)
 {
-    if(is_fenced) {
+    const int is_math = MD_FENCE_IS_MATH(fence);
+    int ret = 0;
+
+    if(fence == MD_FENCE_MATH_CONTENT) {
+        /* The opening line holds content after its $$: emit that content as
+         * the first line. */
+        MD_VERBATIMLINE first = lines[0];
+        first.beg += 2;
+        while(first.beg < first.end  &&  ISBLANK(first.beg))
+            first.beg++;
+        while(first.end > first.beg  &&  ISBLANK(first.end-1))
+            first.end--;
+        first.indent = 0;
+        MD_CHECK(md_process_verbatim_block_contents(ctx, MD_TEXT_CODE, &first, 1, false));
+        lines++;
+        n_lines--;
+    } else if(fence != 0) {
         /* Skip the first line in case of fenced code: It is the fence.
          * (Only the starting fence is present due to logic in md_analyze_line().) */
         lines++;
@@ -5504,6 +5532,9 @@ md_process_code_block_contents(MD_CTX* ctx, int is_fenced, int is_math, const MD
         return 0;
 
     return md_process_verbatim_block_contents(ctx, MD_TEXT_CODE, lines, n_lines, !is_math);
+
+abort:
+    return ret;
 }
 
 static int
@@ -5516,6 +5547,12 @@ md_setup_fenced_code_detail(MD_CTX* ctx, const MD_BLOCK* block, MD_BLOCK_CODE_DE
     OFF lang_end;
     CHAR fence_ch = CH(fence_line->beg);
     int ret = 0;
+
+    /* A math fence has no info string; content may follow its $$. */
+    if(MD_FENCE_IS_MATH(block->data)) {
+        det->fence_char = _T('$');
+        return 0;
+    }
 
     /* Skip the fence itself. */
     while(beg < ctx->size  &&  CH(beg) == fence_ch)
@@ -5630,8 +5667,7 @@ md_process_leaf_block(MD_CTX* ctx, MD_BLOCK* block)
             break;
 
         case MD_BLOCK_CODE:
-            MD_CHECK(md_process_code_block_contents(ctx, (block->data != 0),
-                            (block->data == 2),
+            MD_CHECK(md_process_code_block_contents(ctx, block->data,
                             (const MD_VERBATIMLINE*)(block + 1), block->n_lines));
             break;
 
@@ -6264,6 +6300,104 @@ md_is_opening_math_fence(MD_CTX* ctx, OFF beg, OFF* p_end)
     return true;
 }
 
+static int md_is_closing_math_fence(MD_CTX* ctx, OFF beg, OFF* p_end);
+
+/* Is the line at beg content followed by $$ at its end ("x^2 = 1$$")?
+ * The $$ must not follow another $ or a backslash, and the content before
+ * it must not hold $$ (so "$$x$$" and "$$$" stay content). */
+static int
+md_is_math_content_closer(MD_CTX* ctx, OFF beg)
+{
+    OFF end = beg;
+    OFF off;
+
+    while(end < ctx->size  &&  !ISNEWLINE(end))
+        end++;
+    while(end > beg  &&  ISBLANK(end-1))
+        end--;
+
+    if(end < beg + 3  ||  CH(end-1) != _T('$')  ||  CH(end-2) != _T('$'))
+        return false;
+    if(CH(end-3) == _T('$')  ||  CH(end-3) == _T('\\'))
+        return false;
+    for(off = beg; off + 1 < end - 2; off++) {
+        if(CH(off) == _T('$')  &&  CH(off+1) == _T('$'))
+            return false;
+    }
+    return true;
+}
+
+/* Does a closing line ($$ alone, or content followed by $$) follow the line
+ * that ends at line_end, before a blank line? Quote marks and indentation
+ * are skipped, so this also sees closers inside block quotes and lists. */
+static int
+md_math_closer_follows(MD_CTX* ctx, OFF line_end)
+{
+    OFF off = line_end;
+
+    /* A scan covers every line up to where it stopped: no blank line and no
+     * closer before a failed scan's end, and no blank line before a found
+     * closer. Reusing both keeps a run of openers linear. */
+    if(off < ctx->math_closer_scan_fail_end)
+        return false;
+    if(off < ctx->math_closer_scan_hit_beg)
+        return true;
+
+    while(off < ctx->size) {
+        OFF beg;
+        unsigned indent = 0;
+
+        if(CH(off) == _T('\r'))
+            off++;
+        if(off < ctx->size  &&  CH(off) == _T('\n'))
+            off++;
+
+        while(off < ctx->size  &&  (ISBLANK(off)  ||  CH(off) == _T('>'))) {
+            indent = (CH(off) == _T('>')) ? 0 : indent + 1;
+            off++;
+        }
+        if(off >= ctx->size  ||  ISNEWLINE(off))
+            break;
+
+        beg = off;
+        while(off < ctx->size  &&  !ISNEWLINE(off))
+            off++;
+
+        if(indent < ctx->code_indent_offset) {
+            OFF tmp;
+            if(md_is_closing_math_fence(ctx, beg, &tmp)  ||  md_is_math_content_closer(ctx, beg)) {
+                ctx->math_closer_scan_hit_beg = beg;
+                return true;
+            }
+        }
+    }
+
+    ctx->math_closer_scan_fail_end = off;
+    return false;
+}
+
+/* Is the line at beg $$ followed by content ("$$z = x^2")? It opens a math
+ * block only when a closing line follows before a blank line, so a stray
+ * "$$5" stays text. */
+static int
+md_is_opening_math_content_fence(MD_CTX* ctx, OFF beg)
+{
+    OFF off = beg + 2;
+    int has_content = false;
+
+    if(off >= ctx->size  ||  CH(beg) != _T('$')  ||  CH(beg+1) != _T('$')  ||  CH(off) == _T('$'))
+        return false;
+
+    for(; off < ctx->size  &&  !ISNEWLINE(off); off++) {
+        if(CH(off) == _T('$')  &&  off + 1 < ctx->size  &&  CH(off+1) == _T('$'))
+            return false;
+        if(!ISBLANK(off))
+            has_content = true;
+    }
+
+    return has_content  &&  md_math_closer_follows(ctx, off);
+}
+
 static int
 md_is_closing_math_fence(MD_CTX* ctx, OFF beg, OFF* p_end)
 {
@@ -6790,12 +6924,18 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
     }
 
     while(true) {
-        /* Check whether we are fenced code continuation. */
-        if(pivot_line->type == MD_LINE_FENCEDCODE) {
+        /* Check whether we are fenced code continuation. A math block opened
+         * by "$$content" also ends at a blank line, so it never runs past its
+         * own paragraph. */
+        if(pivot_line->type == MD_LINE_FENCEDCODE  &&
+           !(pivot_line->data == MD_FENCE_MATH_CONTENT  &&  (off >= ctx->size  ||  ISNEWLINE(off))))
+        {
+            int is_math_content_closer = false;
+
             line->beg = off;
 
             if(line->indent < ctx->code_indent_offset) {
-                const int is_math_fence = (pivot_line->data == 2);
+                const int is_math_fence = MD_FENCE_IS_MATH(pivot_line->data);
                 const int is_closing_fence = is_math_fence
                     ? md_is_closing_math_fence(ctx, off, &off)
                     : md_is_closing_code_fence(ctx, CH(pivot_line->beg), off, &off);
@@ -6804,6 +6944,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                     ctx->last_line_has_list_loosening_effect = false;
                     break;
                 }
+                is_math_content_closer = is_math_fence  &&  md_is_math_content_closer(ctx, off);
             }
 
             /* Change indentation accordingly to the initial code fence. */
@@ -6814,7 +6955,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
                     line->indent = 0;
 
                 line->type = MD_LINE_FENCEDCODE;
-                line->data = pivot_line->data;
+                line->data = is_math_content_closer ? MD_FENCE_MATH_CLOSER : pivot_line->data;
                 break;
             }
         }
@@ -7030,7 +7171,7 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
         {
             if(md_is_opening_code_fence(ctx, off, &off)) {
                 line->type = MD_LINE_FENCEDCODE;
-                line->data = 1;
+                line->data = MD_FENCE_CODE;
                 line->enforce_new_block = true;
                 break;
             }
@@ -7042,7 +7183,13 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
         {
             if(md_is_opening_math_fence(ctx, off, &off)) {
                 line->type = MD_LINE_FENCEDCODE;
-                line->data = 2;
+                line->data = MD_FENCE_MATH;
+                line->enforce_new_block = true;
+                break;
+            }
+            if(md_is_opening_math_content_fence(ctx, off)) {
+                line->type = MD_LINE_FENCEDCODE;
+                line->data = MD_FENCE_MATH_CONTENT;
                 line->enforce_new_block = true;
                 break;
             }
@@ -7139,6 +7286,15 @@ md_analyze_line(MD_CTX* ctx, OFF beg, OFF* p_end,
             tmp--;
         if(tmp == line->beg || ISBLANK(tmp-1) || (ctx->parser.flags & MD_FLAG_PERMISSIVEATXHEADERS))
             line->end = tmp;
+    }
+
+    /* The last line of a math block ends before its closing $$. */
+    if(line->type == MD_LINE_FENCEDCODE  &&  line->data == MD_FENCE_MATH_CLOSER) {
+        while(line->end > line->beg  &&  ISBLANK(line->end-1))
+            line->end--;
+        line->end -= 2;
+        while(line->end > line->beg  &&  ISBLANK(line->end-1))
+            line->end--;
     }
 
     /* Trim trailing spaces. */
@@ -7292,6 +7448,12 @@ md_process_line(MD_CTX* ctx, const MD_LINE_ANALYSIS** p_pivot_line, MD_LINE_ANAL
 
     /* In all other cases the line is just a continuation of the current block. */
     MD_CHECK(md_add_line_into_current_block(ctx, line));
+
+    /* Content followed by $$ is the last line of its math block. */
+    if(line->type == MD_LINE_FENCEDCODE  &&  line->data == MD_FENCE_MATH_CLOSER) {
+        MD_CHECK(md_end_current_block(ctx));
+        *p_pivot_line = &md_dummy_blank_line;
+    }
 
 abort:
     return ret;

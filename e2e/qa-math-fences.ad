@@ -1,0 +1,6 @@
+open "com.nitromarkdown.example" "nitromarkdown://e2e-math-fences" --relaunch
+wait "stable"
+wait id="e2e-math-fences-screen"
+wait id="math-fences-probe"
+wait text "math-fences:blocks=4;headings=2;lists=2;swallowed=0;"
+close

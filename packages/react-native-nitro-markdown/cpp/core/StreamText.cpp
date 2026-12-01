@@ -73,6 +73,27 @@ bool isStrictMathFence(std::string_view line) {
     return true;
 }
 
+// "x = 1$$": content, then `$$` at the end of the line. Like the parser, the
+// `$$` must not follow `$` or `\`, and the content must not hold `$$`.
+bool isMathContentCloser(std::string_view line) {
+    const std::string_view body = trim(stripQuotes(line).body);
+    if (body.size() < 3 || body.substr(body.size() - 2) != "$$") return false;
+    const char before = body[body.size() - 3];
+    if (before == '$' || before == '\\') return false;
+    return body.substr(0, body.size() - 2).find("$$") == npos;
+}
+
+// "$$x = 1": `$$`, then content that holds no other `$$`.
+bool isMathContentOpener(std::string_view line) {
+    const std::string_view body = stripQuotes(line).body;
+    const std::size_t indent = leadingSpaces(body);
+    if (indent > 3) return false;
+    const std::string_view rest = body.substr(indent);
+    if (rest.size() < 3 || !startsWith(rest, "$$") || rest[2] == '$') return false;
+    const std::string_view content = rest.substr(2);
+    return !isBlank(content) && content.find("$$") == npos;
+}
+
 } // namespace
 
 bool isWhitespace(char ch) {
@@ -219,11 +240,16 @@ MathBlock nextMathBlock(MathBlock current, std::string_view line) {
     switch (current) {
         case MathBlock::Closed:
             if (strict) return MathBlock::Strict;
-            return loose ? MathBlock::Loose : MathBlock::Closed;
+            if (loose) return MathBlock::Loose;
+            return isMathContentOpener(line) ? MathBlock::Content : MathBlock::Closed;
         case MathBlock::Strict:
-            return strict ? MathBlock::Closed : MathBlock::Strict;
+            return strict || isMathContentCloser(line) ? MathBlock::Closed : MathBlock::Strict;
         case MathBlock::Loose:
-            return loose ? MathBlock::Closed : MathBlock::Loose;
+            return loose || isMathContentCloser(line) ? MathBlock::Closed : MathBlock::Loose;
+        case MathBlock::Content:
+            return loose || isBlank(stripQuotes(line).body) || isMathContentCloser(line)
+                ? MathBlock::Closed
+                : MathBlock::Content;
     }
     return current;
 }

@@ -54,6 +54,11 @@
       "purpose": "Inline RaTeX formulas inside tight list items render as accessible views with their LaTeX labels"
     },
     {
+      "id": "math-fences",
+      "path": "e2e/qa-math-fences.ad",
+      "purpose": "Display math with content on the opening or closing $$ line stays one formula and later blocks still parse"
+    },
+    {
       "id": "text-scale",
       "path": "e2e/qa-text-scale.ad",
       "purpose": "OS text-size scaling of a rendered Markdown body paragraph against a non-scaling baseline; changes device text size, restores medium, and must run last"
@@ -666,6 +671,19 @@
       "expectedText": "math-list-text:tight-math-items=4;",
       "assertion": "current.children?.some((child) => child.type === \"math_inline\")",
       "claimLimit": "Replay reads the AST count and accessibility labels only. Text style next to a formula, baseline position, list marker alignment, wide-formula scaling and the invalid-formula fallback are proven by unit tests and device screenshots, not by replay."
+    },
+    {
+      "id": "parser.math-fence-content",
+      "coverage": "replay-asserted",
+      "kind": "public-api",
+      "transport": "The issue 107 message, once with content on the opening $$ line and once on the closing line, parses natively into two math_block nodes each with no prose inside, plus the heading and the ordered list after them.",
+      "suite": "e2e/qa-math-fences.ad",
+      "source": "apps/example/app/e2e-math-fences.tsx",
+      "trigger": "screen-load",
+      "statusId": "math-fences-probe",
+      "expectedText": "math-fences:blocks=4;headings=2;lists=2;swallowed=0;",
+      "assertion": "if (PROSE.some((word) => text.includes(word))) counts.swallowed += 1;",
+      "claimLimit": "Replay reads AST counts only. Formula drawing is proven by device screenshots, and the fence grammar edge cases and streaming views by C++ tests."
     }
   ],
   "pending": [

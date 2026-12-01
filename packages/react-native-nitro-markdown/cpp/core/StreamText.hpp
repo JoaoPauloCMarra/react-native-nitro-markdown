@@ -59,8 +59,11 @@ std::size_t scanFences(Lines& lines);
 // reads (Strict: zero to three spaces, `$$`, then only spaces or tabs) closes
 // only with a line the parser reads as its closer. A line that only looks
 // like one (indented deeper, or inside a quote) holds text back until the
-// next line that looks like one.
-enum class MathBlock { Closed, Strict, Loose };
+// next line that looks like one. Content followed by `$$` at the end of a
+// line ("x = 1$$") also closes a block. A line of `$$` followed by content
+// ("$$x = 1") opens a Content block, which also ends at a blank line: the
+// parser reads that line as text when no closer comes before one.
+enum class MathBlock { Closed, Strict, Loose, Content };
 MathBlock nextMathBlock(MathBlock current, std::string_view line);
 
 } // namespace NitroMarkdown::StreamText
