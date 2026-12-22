@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Breaking changes are always listed first in each release section** so upgrades
 stay safe.
 
+## [0.18.2] - 2026-12-21
+
+### Breaking changes
+
+- None.
+
+### Changed
+
+- The installed library code is unchanged from 0.18.1: the JavaScript, type declarations, C++, Android and generated Nitro files are the same. No app change is needed.
+- Updates the development and example baseline: `expo` 58.1.4, React Native 0.88.2, `react-native-screens` 4.31.0, `react-native-worklets` 0.13.3 and `react-native-builder-bob` 0.44.2. Peer dependency ranges are unchanged.
+
+### Compatibility
+
+- Tested with Expo SDK 58 (`expo` 58.1.4, React Native 0.88.2, React 19.3.0) and Nitro Modules 0.37.2.
+
 ## [0.18.1] - 2026-12-01
 
 ### Breaking changes

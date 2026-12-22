@@ -20,6 +20,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <random>
 #include <regex>
 #include <sstream>
@@ -3571,16 +3572,17 @@ private:
         );
 
         // Quoted openers that each end with their quote, all before one far
-        // closer: each scan finds the same closer.
+        // closer: each scan finds the same closer. CPU time, so a loaded host
+        // does not fail the bound.
         std::string quoted;
         quoted.reserve(200'000);
         for (size_t index = 0; index < 12'000; index++) quoted += "> $$a\nx\n";
         quoted += "z$$\n";
-        const auto quotedStart = std::chrono::steady_clock::now();
+        const std::clock_t quotedStart = std::clock();
         (void)parser.parse(quoted, options);
-        const auto quotedElapsed = std::chrono::steady_clock::now() - quotedStart;
+        const double quotedCpuMs = 1000.0 * static_cast<double>(std::clock() - quotedStart) / CLOCKS_PER_SEC;
         TestRunner::assertTrue(
-            std::chrono::duration_cast<std::chrono::milliseconds>(quotedElapsed).count() < 250,
+            quotedCpuMs < 250,
             "Issue #107 bounded opener scan: 12k quoted openers before one far closer"
         );
     }

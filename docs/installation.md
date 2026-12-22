@@ -8,7 +8,7 @@ custom native build. It cannot run in Expo Go.
 
 | Dependency                                                                             | Minimum                                                                   |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| React Native                                                                           | `>=0.77` (New Architecture / Fabric; Nitro 0.37 minimum); tested on `0.88.1` |
+| React Native                                                                           | `>=0.77` (New Architecture / Fabric; Nitro 0.37 minimum); tested on `0.88.2` |
 | Expo                                                                                   | SDK `>=53` development build; tested on SDK 58                            |
 | [react-native-nitro-modules](https://www.npmjs.com/package/react-native-nitro-modules) | `>=0.37.0 <0.38.0` (peer dependency)                                      |
 | [ratex-react-native](https://www.npmjs.com/package/ratex-react-native)                 | Optional peer. Only needed for the `react-native-nitro-markdown/math` subpath. |
@@ -17,7 +17,7 @@ custom native build. It cannot run in Expo Go.
 
 `react-native-nitro-modules` is a required peer dependency because parsing runs
 in native code. Supports React Native >= 0.77 / Expo SDK >= 53 (the Nitro
-Modules 0.37 minimum); tested on React Native 0.88.1 / Expo SDK 58.
+Modules 0.37 minimum); tested on React Native 0.88.2 / Expo SDK 58.
 
 ## Expo (development build)
 

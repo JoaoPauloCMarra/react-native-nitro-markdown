@@ -44,17 +44,17 @@ expectValue(
   "package workspace React Native",
   developmentDependency(root, "react-native") ??
     developmentDependency(packageManifest, "react-native"),
-  "0.88.1",
+  "0.88.2",
 );
 expectValue(
   "example Expo",
   dependencyValue(example, "dependencies", "expo"),
-  "~58.1.0",
+  "~58.1.4",
 );
 expectValue(
   "example React Native",
   dependencyValue(example, "dependencies", "react-native"),
-  "0.88.1",
+  "0.88.2",
 );
 expectValue(
   "example React",
@@ -94,15 +94,15 @@ expectValue(
   rootOverrides != null && typeof rootOverrides === "object"
     ? (rootOverrides as JsonRecord)["expo"]
     : undefined,
-  "~58.1.0",
+  "~58.1.4",
 );
 if (
   rootOverrides != null &&
   typeof rootOverrides === "object" &&
-  (rootOverrides as JsonRecord)["react-native"] !== "0.88.1"
+  (rootOverrides as JsonRecord)["react-native"] !== "0.88.2"
 ) {
   failures.push(
-    "root overrides.react-native must stay pinned to 0.88.1 for the Expo SDK 58 workspace",
+    "root overrides.react-native must stay pinned to 0.88.2 for the Expo SDK 58 workspace",
   );
 }
 
@@ -111,18 +111,18 @@ for (const manifest of [root, packageManifest]) {
     manifest,
     "@react-native/babel-preset",
   );
-  if (babelPreset !== undefined && babelPreset !== "^0.88.1") {
+  if (babelPreset !== undefined && babelPreset !== "^0.88.2") {
     failures.push(
-      `@react-native/babel-preset must use ^0.88.1, got "${String(babelPreset)}"`,
+      `@react-native/babel-preset must use ^0.88.2, got "${String(babelPreset)}"`,
     );
   }
   const jestPreset = developmentDependency(
     manifest,
     "@react-native/jest-preset",
   );
-  if (jestPreset !== undefined && jestPreset !== "0.88.1") {
+  if (jestPreset !== undefined && jestPreset !== "0.88.2") {
     failures.push(
-      `@react-native/jest-preset must use 0.88.1, got "${String(jestPreset)}"`,
+      `@react-native/jest-preset must use 0.88.2, got "${String(jestPreset)}"`,
     );
   }
 }
