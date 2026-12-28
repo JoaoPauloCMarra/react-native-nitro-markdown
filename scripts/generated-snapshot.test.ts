@@ -4,6 +4,7 @@ import {
   readFile,
   readdir,
   rm,
+  rmdir,
   stat,
   symlink,
   unlink,
@@ -209,20 +210,28 @@ describe("generated directory snapshots", () => {
     }
   });
 
-  test("rejects deep trees and oversized symlink payloads within bounded setup", async () => {
+  test("rejects directories at the snapshot depth limit", async () => {
     const { parent, directory } = await createFixture();
+    const paths: string[] = [];
     let current = directory;
-    for (let index = 0; index < 260; index += 1) {
-      current = join(current, "d");
-      await mkdir(current);
+    try {
+      for (let depth = 0; depth < 256; depth += 1) {
+        current = join(current, "d");
+        await mkdir(current);
+        paths.push(current);
+      }
+      await expect(snapshotDirectory(parent, "generated")).rejects.toThrow(
+        "Generated directory is too deep",
+      );
+    } finally {
+      // Remove the empty chain from the leaf up so teardown need not walk it again.
+      for (const path of paths.reverse()) await rmdir(path);
     }
-    await expect(snapshotDirectory(parent, "generated")).rejects.toThrow();
+  });
 
-    const snapshot = await snapshotDirectory(parent, "generated").catch(() => ({
-      exists: true,
-      mode: 0o755,
-      entries: new Map(),
-    }));
+  test("rejects an oversized symlink target before restoring", async () => {
+    const { parent } = await createFixture();
+    const snapshot = await snapshotDirectory(parent, "generated");
     snapshot.entries.set("oversized-link", {
       kind: "symlink",
       mode: 0o777,
@@ -230,7 +239,7 @@ describe("generated directory snapshots", () => {
     });
     await expect(
       restoreDirectorySnapshot(parent, "generated", snapshot),
-    ).rejects.toThrow();
+    ).rejects.toThrow("Invalid snapshot symlink target: oversized-link");
   });
 
   test("keeps the original tree when restore construction fails", async () => {

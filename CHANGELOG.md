@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Breaking changes are always listed first in each release section** so upgrades
 stay safe.
 
+## [0.18.3] - 2026-12-28
+
+### Breaking changes
+
+- None.
+
+### Changed
+
+- Updated the example to Expo 58.1.5 and Expo Router 58.1.2. The example keeps React Native 0.88.2 and React 19.3.0.
+- The library runtime and peer requirements are unchanged from 0.18.2. Existing apps need no changes.
+
 ## [0.18.2] - 2026-12-21
 
 ### Breaking changes
