@@ -205,8 +205,8 @@ export default function MarkdownRenderContractsScreen() {
   }), [report]);
   const linkRenderers = useMemo<CustomRenderers>(() => ({
     paragraph: ({ children }) => (
-      <View testID="link-press-target" style={styles.shrink}>
-        <Text style={styles.linkText}>{children}</Text>
+      <View style={styles.shrink}>
+        <Text testID="link-press-target" style={styles.linkText}>{children}</Text>
       </View>
     ),
   }), []);
